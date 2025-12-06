@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Restaurant Dish Recommender</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        input[type="text"],
+        input[type="number"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus,
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 14px 32px;
+            font-size: 1rem;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            width: 100%;
+        }
+
+        .button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            display: none;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .results {
+            display: none;
+        }
+
+        .restaurant-info {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+        }
+
+        .restaurant-info h2 {
+            font-size: 2rem;
+            margin-bottom: 15px;
+        }
+
+        .info-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+            font-size: 0.95rem;
+        }
+
+        .info-row strong {
+            margin-right: 8px;
+        }
+
+        .dishes-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .dish-card {
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 20px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .dish-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+            border-color: #667eea;
+        }
+
+        .dish-name {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 12px;
+        }
+
+        .dish-stats {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .stat {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.9rem;
+        }
+
+        .stat-positive {
+            color: #10b981;
+        }
+
+        .stat-negative {
+            color: #ef4444;
+        }
+
+        .stat-score {
+            color: #667eea;
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        .examples {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .examples-title {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #666;
+            margin-bottom: 8px;
+        }
+
+        .example-review {
+            font-size: 0.85rem;
+            color: #666;
+            font-style: italic;
+            margin-bottom: 8px;
+            padding-left: 12px;
+            border-left: 3px solid #667eea;
+        }
+
+        .error {
+            background: #fee;
+            border: 2px solid #fcc;
+            color: #c33;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .no-dishes {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .summary {
+            text-align: center;
+            margin: 20px 0;
+            font-size: 1.1rem;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🍽️ Restaurant Dish Recommender</h1>
+            <p>Discover the best dishes at any restaurant based on Google reviews</p>
+        </div>
+
+        <div class="card">
+            <form id="recommendForm">
+                <div class="input-group">
+                    <label for="googleMapsUrl">Google Maps URL</label>
+                    <input
+                        type="text"
+                        id="googleMapsUrl"
+                        placeholder="https://maps.google.com/maps?cid=..."
+                    >
+                </div>
+
+                <div class="input-group">
+                    <label for="placeId">OR Place ID</label>
+                    <input
+                        type="text"
+                        id="placeId"
+                        placeholder="ChIJN1t_tDeuEmsRUsoyG83frY4"
+                    >
+                </div>
+
+                <div class="input-group">
+                    <label for="maxReviews">Maximum Reviews to Analyze</label>
+                    <input
+                        type="number"
+                        id="maxReviews"
+                        value="100"
+                        min="1"
+                        max="500"
+                    >
+                </div>
+
+                <button type="submit" class="button" id="submitBtn">
+                    Analyze Reviews
+                </button>
+            </form>
+
+            <div class="error" id="error"></div>
+        </div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Analyzing reviews... This may take a moment.</p>
+        </div>
+
+        <div class="results" id="results">
+            <div class="restaurant-info" id="restaurantInfo"></div>
+            <div class="summary" id="summary"></div>
+            <div class="card">
+                <h2 style="margin-bottom: 20px;">Recommended Dishes</h2>
+                <div class="dishes-grid" id="dishesGrid"></div>
+                <div class="no-dishes" id="noDishes" style="display: none;">
+                    No dishes found in the reviews. Try analyzing more reviews or a different restaurant.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('recommendForm');
+        const loading = document.getElementById('loading');
+        const results = document.getElementById('results');
+        const error = document.getElementById('error');
+        const submitBtn = document.getElementById('submitBtn');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const googleMapsUrl = document.getElementById('googleMapsUrl').value.trim();
+            const placeId = document.getElementById('placeId').value.trim();
+            const maxReviews = parseInt(document.getElementById('maxReviews').value);
+
+            if (!googleMapsUrl && !placeId) {
+                showError('Please provide either a Google Maps URL or a Place ID');
+                return;
+            }
+
+            hideError();
+            hideResults();
+            showLoading();
+
+            try {
+                const response = await fetch('/recommend-dishes', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        google_maps_url: googleMapsUrl || null,
+                        place_id: placeId || null,
+                        max_reviews: maxReviews,
+                    }),
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.detail || 'Failed to analyze reviews');
+                }
+
+                displayResults(data);
+            } catch (err) {
+                showError(err.message);
+            } finally {
+                hideLoading();
+            }
+        });
+
+        function showLoading() {
+            loading.style.display = 'block';
+            submitBtn.disabled = true;
+        }
+
+        function hideLoading() {
+            loading.style.display = 'none';
+            submitBtn.disabled = false;
+        }
+
+        function showError(message) {
+            error.textContent = message;
+            error.style.display = 'block';
+        }
+
+        function hideError() {
+            error.style.display = 'none';
+        }
+
+        function hideResults() {
+            results.style.display = 'none';
+        }
+
+        function displayResults(data) {
+            const { restaurant, dishes, total_reviews_analyzed } = data;
+
+            // Display restaurant info
+            const restaurantInfo = document.getElementById('restaurantInfo');
+            restaurantInfo.innerHTML = `
+                <h2>${restaurant.name}</h2>
+                ${restaurant.address ? `<div class="info-row"><strong>📍</strong> ${restaurant.address}</div>` : ''}
+                ${restaurant.rating ? `<div class="info-row"><strong>⭐</strong> ${restaurant.rating} (${restaurant.total_ratings || 0} ratings)</div>` : ''}
+                ${restaurant.phone_number ? `<div class="info-row"><strong>📞</strong> ${restaurant.phone_number}</div>` : ''}
+                ${restaurant.website ? `<div class="info-row"><strong>🌐</strong> <a href="${restaurant.website}" target="_blank" style="color: white;">${restaurant.website}</a></div>` : ''}
+            `;
+
+            // Display summary
+            const summary = document.getElementById('summary');
+            summary.textContent = `Analyzed ${total_reviews_analyzed} reviews and found ${dishes.length} recommended dishes`;
+
+            // Display dishes
+            const dishesGrid = document.getElementById('dishesGrid');
+            const noDishes = document.getElementById('noDishes');
+
+            if (dishes.length === 0) {
+                dishesGrid.innerHTML = '';
+                noDishes.style.display = 'block';
+            } else {
+                noDishes.style.display = 'none';
+                dishesGrid.innerHTML = dishes.map(dish => `
+                    <div class="dish-card">
+                        <div class="dish-name">${dish.name}</div>
+                        <div class="dish-stats">
+                            <div class="stat stat-positive">
+                                ✅ ${dish.positive_mentions} positive
+                            </div>
+                            <div class="stat stat-negative">
+                                ❌ ${dish.negative_mentions} negative
+                            </div>
+                            <div class="stat stat-score">
+                                Score: ${dish.score}
+                            </div>
+                        </div>
+                        <div class="stat">
+                            📊 ${dish.total_mentions} total mentions
+                        </div>
+                        ${dish.example_reviews && dish.example_reviews.length > 0 ? `
+                            <div class="examples">
+                                <div class="examples-title">Example Reviews:</div>
+                                ${dish.example_reviews.map(review => `
+                                    <div class="example-review">"${review}"</div>
+                                `).join('')}
+                            </div>
+                        ` : ''}
+                    </div>
+                `).join('');
+            }
+
+            results.style.display = 'block';
+        }
+    </script>
+</body>
+</html>
